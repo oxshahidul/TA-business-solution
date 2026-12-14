@@ -36,7 +36,7 @@ function onUserAction(item) {
       <button type="button" class="rounded-lg p-2 text-ink-500 hover:bg-ink-100 lg:hidden" @click="emit('toggle-sidebar')">
         <MenuIcon :size="19" />
       </button>
-      <div class="hidden items-center gap-2 text-xs text-ink-400 sm:flex">
+      <div class="hidden items-center gap-2 text-sm text-ink-600 sm:flex">
         <span>Home</span>
         <span v-for="crumb in breadcrumbs" :key="crumb" class="flex items-center gap-2">
           <span>/</span><span class="font-medium text-ink-700">{{ crumb }}</span>
@@ -44,26 +44,22 @@ function onUserAction(item) {
       </div>
     </div>
 
-    <div class="flex items-center gap-2">
-      <BaseDropdown v-if="tenantItems.length" :items="tenantItems" @select="selectTenant">
-        <template #trigger>
-          <span class="flex items-center gap-2 rounded-lg border border-ink-200 px-3 py-1.5 text-xs text-ink-700 hover:bg-ink-50">
-            <Building2 :size="15" class="text-primary-600" />
-            <span class="max-w-36 truncate">{{ auth.activeTenant?.name ?? 'Select company' }}</span>
-            <ChevronDown :size="13" class="text-ink-400" />
-          </span>
-        </template>
-      </BaseDropdown>
-
-      <div class="mx-1 h-6 w-px bg-ink-200" />
+    <div class="flex items-center gap-3">
+      <span v-if="auth.activeTenant?.name" class="hidden items-center gap-1.5 rounded-lg bg-ink-100 px-3 py-1.5 text-sm font-medium text-ink-700 sm:inline-flex">
+        <Building2 :size="15" class="text-primary-600" />
+        <span class="max-w-44 truncate">{{ auth.activeTenant.name }}</span>
+      </span>
 
       <BaseDropdown :items="userItems" @select="onUserAction">
         <template #trigger>
-          <span class="flex items-center gap-2 rounded-lg px-2 py-1.5 text-xs text-ink-700 hover:bg-ink-50">
-            <span class="grid h-7 w-7 place-items-center rounded-full bg-primary-100 text-[11px] font-semibold text-primary-700">
+          <span class="flex items-center gap-2 rounded-lg px-2.5 py-2 text-sm font-medium text-ink-800 hover:bg-ink-50">
+            <span class="grid h-7 w-7 place-items-center rounded-full bg-primary-100 text-xs font-semibold text-primary-700">
               {{ (auth.user?.name ?? 'U').slice(0, 1).toUpperCase() }}
             </span>
             <span class="hidden max-w-28 truncate sm:block">{{ auth.user?.name ?? 'User' }}</span>
+            <span v-if="auth.roles.length" class="hidden rounded bg-primary-50 px-2 py-0.5 text-xs font-medium text-primary-700 md:inline">
+              {{ auth.roles[0].replace('company_', '') }}
+            </span>
             <ChevronDown :size="13" class="text-ink-400" />
           </span>
         </template>

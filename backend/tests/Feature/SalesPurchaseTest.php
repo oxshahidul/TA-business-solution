@@ -181,6 +181,48 @@ class SalesPurchaseTest extends TestCase
         $this->assertDatabaseCount('sales', 0);
     }
 
+    public function test_sale_metadata_edit_and_pdf_invoice_download(): void
+    {
+        [$warehouse, $product, $customer] = $this->fixtures();
+        app(StockService::class)->openingStock($warehouse->id, $product->id, '10', '50.0000', Carbon::now(), 'opening');
+
+        $sale = $this->withToken($this->token)->postJson('/api/v1/sales', [
+            'sale_date' => '2026-12-14',
+            'warehouse_id' => $warehouse->id,
+            'customer_id' => $customer->id,
+            'items' => [['product_id' => $product->id, 'quantity' => '2', 'unit_price' => '100']],
+        ])->assertStatus(201)->json('data');
+
+        $this->withToken($this->token)->putJson("/api/v1/sales/{$sale['id']}", [
+            'remarks' => 'Updated delivery note',
+        ])->assertOk()->assertJsonPath('data.remarks', 'Updated delivery note');
+
+        $pdf = $this->withToken($this->token)->get("/api/v1/sales/{$sale['id']}/invoice/pdf");
+        $pdf->assertOk();
+        $this->assertStringContainsString('application/pdf', (string) $pdf->headers->get('content-type'));
+    }
+
+    public function test_sale_post_respects_idempotency_key(): void
+    {
+        [$warehouse, $product, $customer] = $this->fixtures();
+        app(StockService::class)->openingStock($warehouse->id, $product->id, '10', '50.0000', Carbon::now(), 'opening');
+
+        $payload = [
+            'sale_date' => '2026-12-14',
+            'warehouse_id' => $warehouse->id,
+            'customer_id' => $customer->id,
+            'items' => [['product_id' => $product->id, 'quantity' => '1', 'unit_price' => '100']],
+        ];
+
+        $first = $this->withToken($this->token)->withHeader('Idempotency-Key', 'sale-key-1')->postJson('/api/v1/sales', $payload);
+        $second = $this->withToken($this->token)->withHeader('Idempotency-Key', 'sale-key-1')->postJson('/api/v1/sales', $payload);
+
+        $first->assertStatus(201);
+        $second->assertStatus(201);
+        $this->assertEquals($first->json('data.id'), $second->json('data.id'));
+        $this->assertDatabaseCount('sales', 1);
+    }
+
     private function fixtures(): array
     {
         $warehouse = Warehouse::where('code', 'MAIN')->firstOrFail();

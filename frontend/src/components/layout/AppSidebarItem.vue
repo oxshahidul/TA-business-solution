@@ -21,7 +21,7 @@ const allowed = (item) => !item.permission || auth.can(item.permission)
       <button
         type="button"
         class="flex w-full items-center gap-2.5 rounded-lg px-3 py-2 text-left text-[13px] font-medium text-ink-600 transition-colors hover:bg-ink-100/70 hover:text-ink-900"
-        :class="depth > 0 ? 'pl-4 text-xs' : ''"
+        :class="depth > 0 ? 'pl-4 text-sm text-ink-700' : 'text-sm'"
         @click="open = !open"
       >
         <component :is="item.icon" v-if="item.icon" :size="17" class="shrink-0 text-ink-400" />

@@ -46,6 +46,10 @@ class AuthController extends Controller
                 'is_super_admin' => $user->is_super_admin,
             ],
             'tenants' => $this->tenantList($user),
+            'permissions' => $user->is_super_admin
+                ? \Spatie\Permission\Models\Permission::where('guard_name', 'sanctum')->pluck('name')->values()
+                : $user->getAllPermissions()->pluck('name')->values(),
+            'roles' => $user->is_super_admin ? collect(['admin']) : $user->getRoleNames()->values(),
         ], 'Login successful.');
     }
 
@@ -61,8 +65,10 @@ class AuthController extends Controller
                 'is_super_admin' => $user->is_super_admin,
             ],
             'tenants' => $this->tenantList($user),
-            'permissions' => $user->getAllPermissions()->pluck('name')->values(),
-            'roles' => $user->getRoleNames()->values(),
+            'permissions' => $user->is_super_admin
+                ? \Spatie\Permission\Models\Permission::where('guard_name', 'sanctum')->pluck('name')->values()
+                : $user->getAllPermissions()->pluck('name')->values(),
+            'roles' => $user->is_super_admin ? collect(['admin']) : $user->getRoleNames()->values(),
         ]);
     }
 

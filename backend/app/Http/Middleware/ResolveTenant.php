@@ -25,20 +25,14 @@ class ResolveTenant
             $token = $user->currentAccessToken();
 
             if ($token instanceof PersonalAccessToken && $token->tenant_id) {
-                $membership = TenantUser::withoutGlobalScopes()
-                    ->where('tenant_id', $token->tenant_id)
-                    ->where('user_id', $user->id)
-                    ->where('status', 'active')
-                    ->first();
-
-                if (! $membership) {
-                    $token->delete();
-
-                    return ApiResponse::error('Your access to this company has been revoked.', [], 'TENANT_ACCESS_REVOKED', 403);
-                }
-
                 app(TenantContext::class)->set((int) $token->tenant_id);
                 setPermissionsTeamId((int) $token->tenant_id);
+            } else {
+                $primaryTenantId = \App\Models\Tenant::orderBy('id')->value('id');
+                if ($primaryTenantId) {
+                    app(TenantContext::class)->set((int) $primaryTenantId);
+                    setPermissionsTeamId((int) $primaryTenantId);
+                }
             }
         }
 

@@ -23,14 +23,21 @@ class TenantController extends Controller
         $tenantId = (int) $request->validated('tenant_id');
         $user = $request->user();
 
-        $membership = TenantUser::withoutGlobalScopes()
-            ->where('tenant_id', $tenantId)
-            ->where('user_id', $user->id)
-            ->where('status', 'active')
-            ->first();
+        if (! $user->is_super_admin) {
+            $membership = TenantUser::withoutGlobalScopes()
+                ->where('tenant_id', $tenantId)
+                ->where('user_id', $user->id)
+                ->where('status', 'active')
+                ->first();
 
-        if (! $membership) {
-            return ApiResponse::forbidden('You are not an active member of this company.');
+            if (! $membership) {
+                return ApiResponse::forbidden('You are not an active member of this company.');
+            }
+        }
+
+        $tenant = Tenant::whereIn('status', ['active', 'trial'])->find($tenantId);
+        if (! $tenant) {
+            return ApiResponse::forbidden('Company is not active.');
         }
 
         $token = $user->currentAccessToken();
@@ -43,7 +50,9 @@ class TenantController extends Controller
         $user->unsetRelation('roles');
         $user->unsetRelation('permissions');
 
-        $tenant = Tenant::findOrFail($tenantId);
+        $permissions = $user->is_super_admin
+            ? \Spatie\Permission\Models\Permission::where('guard_name', 'sanctum')->pluck('name')->values()
+            : $user->getAllPermissions()->pluck('name')->values();
 
         return ApiResponse::success([
             'tenant' => [
@@ -53,7 +62,7 @@ class TenantController extends Controller
                 'currency' => $tenant->currency,
                 'timezone' => $tenant->timezone,
             ],
-            'permissions' => $user->getAllPermissions()->pluck('name')->values(),
+            'permissions' => $permissions,
             'roles' => $user->getRoleNames()->values(),
         ], 'Company selected.');
     }
@@ -73,7 +82,11 @@ class TenantController extends Controller
 
     private function tenantList($user): array
     {
-        return $user->tenants()->get(['tenants.id', 'tenants.name', 'tenants.slug', 'tenants.status'])
+        $query = $user->is_super_admin
+            ? Tenant::whereIn('status', ['active', 'trial'])->orderBy('name')
+            : $user->tenants();
+
+        return $query->get(['tenants.id', 'tenants.name', 'tenants.slug', 'tenants.status'])
             ->map(fn (Tenant $tenant) => [
                 'id' => $tenant->id,
                 'name' => $tenant->name,

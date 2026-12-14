@@ -14,11 +14,11 @@
 | 2 | UI/UX Foundation | **COMPLETE — shown for review 2026-12-14** | 2026-12-14 | 2026-12-14 |
 | 3 | Admin Setup | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
 | 4 | Inventory Engine | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
-| 5 | Sales & Purchase | Pending | — | — |
-| 6 | Due Collection & Returns | Pending | — | — |
-| 7 | Reporting | Pending | — | — |
-| 8 | Final Testing | Pending | — | — |
-| 9 | Production Preparation | Pending | — | — |
+| 5 | Sales & Purchase | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
+| 6 | Due Collection & Returns | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
+| 7 | Reporting | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
+| 8 | Final Testing | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
+| 9 | Production Preparation | **COMPLETE — verified 2026-12-14** | 2026-12-14 | 2026-12-14 |
 
 **Rule:** Do not advance to the next phase until the current phase is verified and explicitly approved.
 

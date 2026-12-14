@@ -24,6 +24,27 @@ const router = createRouter({
       meta: { title: 'Sales', requiresAuth: true },
     },
     {
+      path: '/due-collections/customer',
+      name: 'due-collections-customer',
+      component: () => import('../views/collections/CustomerDueCollectionsView.vue'),
+      props: (route) => ({ mode: route.query.mode || 'list' }),
+      meta: { title: 'Customer Due Collection', requiresAuth: true },
+    },
+    {
+      path: '/due-collections/courier',
+      name: 'due-collections-courier',
+      component: () => import('../views/collections/CourierDueCollectionsView.vue'),
+      props: (route) => ({ mode: route.query.mode || 'list' }),
+      meta: { title: 'Courier Due Collection', requiresAuth: true },
+    },
+    {
+      path: '/sales-returns',
+      name: 'sales-returns',
+      component: () => import('../views/returns/SalesReturnsView.vue'),
+      props: (route) => ({ mode: route.query.mode || 'list' }),
+      meta: { title: 'Sales Return', requiresAuth: true },
+    },
+    {
       path: '/purchases',
       name: 'purchases',
       component: () => import('../views/purchases/PurchasesView.vue'),
@@ -36,6 +57,13 @@ const router = createRouter({
       component: () => import('../views/inventory/WarehouseTransfersView.vue'),
       props: (route) => ({ mode: route.query.mode || 'list' }),
       meta: { title: 'Warehouse Transfer', requiresAuth: true },
+    },
+    {
+      path: '/reports/:type',
+      name: 'reports',
+      component: () => import('../views/reports/ReportsView.vue'),
+      props: true,
+      meta: { title: 'Reports', requiresAuth: true },
     },
     {
       path: '/admin/products',

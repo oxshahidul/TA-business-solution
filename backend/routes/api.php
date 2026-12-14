@@ -6,10 +6,13 @@ use App\Http\Controllers\Api\V1\AdminSettingController;
 use App\Http\Controllers\Api\V1\AdminUserController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\DashboardController;
+use App\Http\Controllers\Api\V1\DueCollectionController;
 use App\Http\Controllers\Api\V1\InventoryController;
 use App\Http\Controllers\Api\V1\LookupController;
 use App\Http\Controllers\Api\V1\PurchasesController;
+use App\Http\Controllers\Api\V1\ReportController;
 use App\Http\Controllers\Api\V1\SalesController;
+use App\Http\Controllers\Api\V1\SalesReturnController;
 use App\Http\Controllers\Api\V1\WarehouseTransferController;
 use App\Http\Controllers\Api\V1\PlatformTenantController;
 use App\Http\Controllers\Api\V1\TenantController;
@@ -30,16 +33,7 @@ Route::prefix('v1')->middleware(\App\Http\Middleware\ForceJson::class)->group(fu
         Route::post('/auth/logout', [AuthController::class, 'logout']);
         Route::get('/auth/me', [AuthController::class, 'me']);
 
-        Route::get('/tenants', [TenantController::class, 'selectable']);
-        Route::post('/tenant/select', [TenantController::class, 'select']);
-
-        // SaaS platform — super admin only.
-        Route::middleware(['super.admin'])->prefix('platform')->group(function () {
-            Route::get('/tenants', [PlatformTenantController::class, 'index']);
-            Route::post('/tenants', [PlatformTenantController::class, 'store']);
-        });
-
-        // Tenant-scoped business APIs.
+        // Single-company business APIs.
         Route::middleware(['tenanted'])->group(function () {
             Route::get('/tenant/current', [TenantController::class, 'current']);
 
@@ -72,10 +66,12 @@ Route::prefix('v1')->middleware(\App\Http\Middleware\ForceJson::class)->group(fu
             Route::middleware('can:sales.view')->group(function () {
                 Route::get('/sales', [SalesController::class, 'index']);
                 Route::get('/sales/{id}/invoice', [SalesController::class, 'invoice'])->whereNumber('id');
+                Route::get('/sales/{id}/invoice/pdf', [SalesController::class, 'invoicePdf'])->whereNumber('id');
                 Route::get('/sales/{id}', [SalesController::class, 'show'])->whereNumber('id');
             });
-            Route::middleware('can:sales.create')->post('/sales', [SalesController::class, 'store']);
-            Route::middleware('can:sales.collect_due')->post('/sales/{id}/collect-due', [SalesController::class, 'collectDue'])->whereNumber('id');
+            Route::middleware(['can:sales.create', 'idempotent'])->post('/sales', [SalesController::class, 'store']);
+            Route::middleware('can:sales.edit')->put('/sales/{id}', [SalesController::class, 'update'])->whereNumber('id');
+            Route::middleware(['can:sales.collect_due', 'idempotent'])->post('/sales/{id}/collect-due', [SalesController::class, 'collectDue'])->whereNumber('id');
             Route::middleware('can:sales.edit')->post('/sales/{id}/fully-paid', [SalesController::class, 'markFullyPaid'])->whereNumber('id');
             Route::middleware('can:sales.reverse')->post('/sales/{id}/reverse', [SalesController::class, 'reverse'])->whereNumber('id');
 
@@ -85,9 +81,33 @@ Route::prefix('v1')->middleware(\App\Http\Middleware\ForceJson::class)->group(fu
                 Route::get('/purchases', [PurchasesController::class, 'index']);
                 Route::get('/purchases/{id}', [PurchasesController::class, 'show'])->whereNumber('id');
             });
-            Route::middleware('can:purchases.create')->post('/purchases', [PurchasesController::class, 'store']);
-            Route::middleware('can:purchases.edit')->post('/purchases/{id}/pay', [PurchasesController::class, 'pay'])->whereNumber('id');
+            Route::middleware(['can:purchases.create', 'idempotent'])->post('/purchases', [PurchasesController::class, 'store']);
+            Route::middleware(['can:purchases.edit', 'idempotent'])->post('/purchases/{id}/pay', [PurchasesController::class, 'pay'])->whereNumber('id');
             Route::middleware('can:purchases.cancel')->post('/purchases/{id}/reverse', [PurchasesController::class, 'reverse'])->whereNumber('id');
+
+            // Phase 6 — Due Collections
+            Route::middleware('can:due_collections.view')->group(function () {
+                Route::get('/due-collections/customer', [DueCollectionController::class, 'customerIndex']);
+                Route::get('/due-collections/customer/{id}', [DueCollectionController::class, 'customerShow'])->whereNumber('id');
+            });
+            Route::middleware(['can:due_collections.create', 'idempotent'])->post('/due-collections/customer', [DueCollectionController::class, 'customerStore']);
+
+            Route::middleware('can:courier_collections.view')->group(function () {
+                Route::get('/due-collections/courier', [DueCollectionController::class, 'courierIndex']);
+                Route::get('/due-collections/courier/{id}', [DueCollectionController::class, 'courierShow'])->whereNumber('id');
+            });
+            Route::middleware(['can:courier_collections.create', 'idempotent'])->post('/due-collections/courier', [DueCollectionController::class, 'courierStore']);
+
+            // Phase 6 — Sales Returns
+            Route::middleware('can:returns.view')->group(function () {
+                Route::get('/sales-returns', [SalesReturnController::class, 'index']);
+                Route::get('/sales-returns/{id}', [SalesReturnController::class, 'show'])->whereNumber('id');
+            });
+            Route::middleware(['can:returns.create', 'idempotent'])->post('/sales-returns', [SalesReturnController::class, 'store']);
+            Route::middleware('can:returns.reverse')->post('/sales-returns/{id}/reverse', [SalesReturnController::class, 'reverse'])->whereNumber('id');
+
+            // Phase 7 — Reporting
+            Route::get('/reports/{type}', [ReportController::class, 'show']);
 
             // Admin Setup — master data
             Route::middleware('resource.can')->group(function () {

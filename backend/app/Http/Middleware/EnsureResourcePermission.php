@@ -27,7 +27,7 @@ class EnsureResourcePermission
 
         $permission = "{$resource}.{$action}";
 
-        if (! $request->user()?->hasPermissionTo($permission)) {
+        if (! $request->user() || (! $request->user()->is_super_admin && ! $request->user()->hasPermissionTo($permission))) {
             return ApiResponse::forbidden("Missing permission: {$permission}");
         }
 

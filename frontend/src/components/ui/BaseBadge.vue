@@ -29,7 +29,7 @@ const dotClass = computed(() => dots[props.tone] ?? dots.neutral)
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium" :class="classes">
+  <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] font-medium" :class="classes">
     <span v-if="dot" class="h-1.5 w-1.5 rounded-full" :class="dotClass" />
     <slot />
   </span>

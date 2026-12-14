@@ -1,6 +1,6 @@
 <script setup>
 import { computed, onMounted, ref, watch } from 'vue'
-import { Plus, Printer, Trash2, Wallet, BadgeCheck, Undo2 } from '@lucide/vue'
+import { Download, Pencil, Plus, Printer, Trash2, Wallet, BadgeCheck, Undo2 } from '@lucide/vue'
 import { salesApi } from '../../api/sales'
 import { adminApi } from '../../api/admin'
 import { inventoryApi } from '../../api/inventory'
@@ -141,6 +141,32 @@ async function openInvoice(id) {
   invoiceModal.value = true
 }
 
+async function downloadInvoice(row) {
+  const response = await salesApi.invoicePdf(row.id)
+  const url = URL.createObjectURL(new Blob([response.data], { type: 'application/pdf' }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = `invoice-${row.invoice_no}.pdf`
+  link.click()
+  URL.revokeObjectURL(url)
+}
+
+const editTarget = ref(null)
+const editForm = ref({ remarks: '', courier_tracking_no: '', courier_remarks: '' })
+function openEdit(row) {
+  editTarget.value = row
+  editForm.value = {
+    remarks: row.remarks || '',
+    courier_tracking_no: row.courier_tracking_no || '',
+    courier_remarks: row.courier_remarks || '',
+  }
+}
+async function saveEdit() {
+  await salesApi.update(editTarget.value.id, editForm.value)
+  editTarget.value = null
+  await load()
+}
+
 async function view(row) {
   const response = await salesApi.show(row.id)
   viewSale.value = response.data.data
@@ -261,7 +287,9 @@ watch(search, () => { if (props.mode === 'list') load() })
           <template #actions="{ row }">
             <div class="inline-flex flex-wrap justify-end gap-1">
               <BaseButton variant="ghost" size="sm" @click="view(row)">View</BaseButton>
-              <BaseButton variant="ghost" size="sm" @click="openInvoice(row.id)"><Printer :size="14" /></BaseButton>
+              <BaseButton v-if="auth.can('sales.edit') && row.status === 'active'" variant="ghost" size="sm" title="Edit" @click="openEdit(row)"><Pencil :size="14" /></BaseButton>
+              <BaseButton variant="ghost" size="sm" title="Print Invoice" @click="openInvoice(row.id)"><Printer :size="14" /></BaseButton>
+              <BaseButton variant="ghost" size="sm" title="Download PDF" @click="downloadInvoice(row)"><Download :size="14" /></BaseButton>
               <BaseButton v-if="auth.can('sales.collect_due') && Number(row.due_amount) > 0" variant="ghost" size="sm" @click="collectTarget = row"><Wallet :size="14" /> Collect</BaseButton>
               <BaseButton v-if="auth.can('sales.edit') && Number(row.due_amount) > 0" variant="ghost" size="sm" @click="fullyPaid(row)">Fully Paid</BaseButton>
               <BaseButton v-if="auth.can('sales.reverse') && row.status === 'active'" variant="ghost" size="sm" @click="reverseTarget = row"><Undo2 :size="14" /> Reverse</BaseButton>
@@ -272,6 +300,18 @@ watch(search, () => { if (props.mode === 'list') load() })
 
       <BaseModal v-model="invoiceModal" title="Invoice" width="max-w-4xl">
         <PrintableInvoice v-if="invoice" :invoice="invoice" />
+      </BaseModal>
+
+      <BaseModal :model-value="!!editTarget" title="Edit Sale Details" @update:model-value="editTarget = null">
+        <form class="space-y-3" @submit.prevent="saveEdit">
+          <BaseInput v-model="editForm.remarks" label="Remarks" />
+          <BaseInput v-if="editTarget?.use_courier" v-model="editForm.courier_tracking_no" label="Consignment / Tracking Number" />
+          <BaseInput v-if="editTarget?.use_courier" v-model="editForm.courier_remarks" label="Courier Remarks" />
+          <div class="flex justify-end gap-2 pt-2">
+            <BaseButton variant="secondary" @click="editTarget = null">Cancel</BaseButton>
+            <BaseButton type="submit">Save Changes</BaseButton>
+          </div>
+        </form>
       </BaseModal>
 
       <BaseDrawer v-model="viewModal" title="Sale details" width="w-[560px]">

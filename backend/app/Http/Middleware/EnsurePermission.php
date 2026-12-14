@@ -17,7 +17,7 @@ class EnsurePermission
     {
         $user = $request->user();
 
-        if (! $user || ! $user->hasPermissionTo($permission)) {
+        if (! $user || (! $user->is_super_admin && ! $user->hasPermissionTo($permission))) {
             return ApiResponse::forbidden('You do not have permission to perform this action.');
         }
 

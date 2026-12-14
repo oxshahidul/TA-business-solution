@@ -107,4 +107,37 @@ class SalesController extends Controller
             'invoice_settings' => InvoiceSetting::first(),
         ]);
     }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $sale = Sale::findOrFail($id);
+        if ($sale->status === 'cancelled') {
+            return ApiResponse::error('Cancelled sales cannot be edited.', 422);
+        }
+
+        $data = $request->validate([
+            'remarks' => ['nullable', 'string', 'max:500'],
+            'courier_tracking_no' => ['nullable', 'string', 'max:100'],
+            'courier_remarks' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $sale->update($data);
+
+        return ApiResponse::success($sale->fresh(['items', 'customer', 'warehouse', 'courier']), 'Sale updated.');
+    }
+
+    public function invoicePdf(int $id)
+    {
+        $sale = Sale::with(['items', 'customer', 'warehouse', 'courier'])->findOrFail($id);
+        $company = CompanyProfile::first()?->toArray() ?? [];
+        $invoiceConfig = InvoiceSetting::first()?->toArray() ?? [];
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pdf.invoice', [
+            'sale' => $sale,
+            'company' => $company,
+            'invoiceConfig' => $invoiceConfig,
+        ]);
+
+        return $pdf->download("invoice-{$sale->invoice_no}.pdf");
+    }
 }

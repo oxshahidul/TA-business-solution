@@ -43,10 +43,6 @@ class TenantIsolationTest extends TestCase
         [$tenantA, $user, $token] = $this->makeTenantWithToken('Company A', 'a@test.com');
         [$tenantB] = $this->makeTenant('Company B', 'b@test.com', $user);
 
-        $this->withToken($token)
-            ->postJson('/api/v1/tenant/select', ['tenant_id' => $tenantA->id])
-            ->assertOk();
-
         $response = $this->withToken($token)
             ->getJson('/api/v1/ping?tenant_id='.$tenantB->id);
 
@@ -54,31 +50,14 @@ class TenantIsolationTest extends TestCase
             ->assertJsonPath('data.tenant_id', $tenantA->id);
     }
 
-    public function test_cross_tenant_selection_is_forbidden(): void
+    public function test_single_company_is_auto_resolved_without_selection(): void
     {
         [$tenantA, $user, $token] = $this->makeTenantWithToken('Company A', 'a@test.com');
-        [$tenantB] = $this->makeTenant('Company B', 'b@test.com');
-
-        $this->withToken($token)
-            ->postJson('/api/v1/tenant/select', ['tenant_id' => $tenantB->id])
-            ->assertStatus(403)
-            ->assertJsonPath('code', 'FORBIDDEN');
-    }
-
-    public function test_user_can_switch_between_authorized_companies(): void
-    {
-        [$tenantA, $user, $token] = $this->makeTenantWithToken('Company A', 'a@test.com');
-        [$tenantB] = $this->makeTenant('Company B', 'b@test.com', $user);
-
-        $this->withToken($token)
-            ->postJson('/api/v1/tenant/select', ['tenant_id' => $tenantB->id])
-            ->assertOk()
-            ->assertJsonPath('data.tenant.id', $tenantB->id);
 
         $this->withToken($token)
             ->getJson('/api/v1/ping')
             ->assertOk()
-            ->assertJsonPath('data.tenant_id', $tenantB->id);
+            ->assertJsonPath('data.tenant_id', $tenantA->id);
     }
 
     private function makeTenant(string $name, string $email, ?User $owner = null): array

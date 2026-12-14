@@ -24,7 +24,7 @@ const visible = ref(true)
     <component :is="style.icon" :size="17" class="mt-0.5 shrink-0" />
     <div class="min-w-0 flex-1 text-sm">
       <p v-if="title" class="font-medium">{{ title }}</p>
-      <div class="text-xs opacity-90"><slot /></div>
+      <div class="text-sm leading-relaxed"><slot /></div>
     </div>
     <button v-if="dismissible" type="button" class="opacity-60 hover:opacity-100" @click="visible = false">
       <X :size="15" />
