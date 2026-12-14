@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* ---------------------------------------------------------------------------
+   Design tokens — single source of truth for the whole application.
+   Navy / blue primary, neutral surfaces, semantic states, consistent radii.
+--------------------------------------------------------------------------- */
+@theme {
+  --color-primary-50: #eef4ff;
+  --color-primary-100: #dbe7ff;
+  --color-primary-200: #bdd2ff;
+  --color-primary-300: #90b4ff;
+  --color-primary-400: #5c8cf7;
+  --color-primary-500: #3567e0;
+  --color-primary-600: #2450bd;
+  --color-primary-700: #1e4099;
+  --color-primary-800: #1b377c;
+  --color-primary-900: #14274f;
+  --color-primary-950: #0b1830;
+
+  --color-ink-50: #f8fafc;
+  --color-ink-100: #f1f5f9;
+  --color-ink-200: #e2e8f0;
+  --color-ink-300: #cbd5e1;
+  --color-ink-400: #94a3b8;
+  --color-ink-500: #64748b;
+  --color-ink-600: #475569;
+  --color-ink-700: #334155;
+  --color-ink-800: #1e293b;
+  --color-ink-900: #0f172a;
+
+  --font-sans: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --radius-card: 0.75rem;
+  --shadow-card: 0 1px 2px rgb(15 23 42 / 0.04), 0 4px 14px rgb(15 23 42 / 0.05);
+  --shadow-pop: 0 10px 40px rgb(15 23 42 / 0.14);
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+
+  body {
+    @apply bg-ink-50 text-ink-800 font-sans text-sm;
+  }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    @apply rounded-full bg-ink-300;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+@utility card-surface {
+  @apply rounded-card border border-ink-200 bg-white shadow-card;
+}
+
+@utility focus-ring {
+  @apply outline-none ring-2 ring-primary-500/30 focus:border-primary-500;
+}
